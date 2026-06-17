@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="uz-Cyrl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DMED — Рақамлаштириш ҳисоботи</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800;900&family=PT+Sans+Narrow:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  :root{
+    --navy:#15225a;
+    --navy2:#1e3a8a;
+    --bg:#eaeef4;
+    --card:#ffffff;
+    --line:#e0e6f0;
+    --ink:#18203a;
+    --muted:#727c93;
+    --blue:#2456d6;
+    --green:#159a57;
+    --violet:#6d4bd8;
+    --amber:#ef9d18;
+    --red:#e23a48;
+  }
+  html,body{background:#3a4256;font-family:'Golos Text',sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;}
+  #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#3a4256;}
+  #canvas{
+    width:1920px;min-height:1245px;flex:0 0 auto;background:var(--bg);position:relative;
+    display:flex;flex-direction:column;
+    transform-origin:center center;
+  }
+
+  /* ===== HEADER ===== */
+  .header{
+    min-height:108px;flex:0 0 auto;
+    background:linear-gradient(100deg,#111d4e 0%,#1c2f73 55%,#16245f 100%);
+    display:grid;grid-template-columns:430px 1fr 430px;align-items:center;
+    padding:12px 34px;position:relative;
+  }
+  .header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;
+    background:linear-gradient(90deg,var(--blue),var(--green),var(--violet),var(--amber));}
+  .org{display:flex;align-items:center;gap:16px;}
+  .org.right{justify-content:flex-end;text-align:right;flex-direction:row-reverse;}
+  .crest{width:62px;height:62px;border-radius:50%;flex:0 0 auto;
+    background:radial-gradient(circle at 50% 35%,#3b56b8,#16245f);
+    border:2px solid #6f86d8;display:flex;align-items:center;justify-content:center;}
+  .crest svg{width:34px;height:34px;}
+  .crest-logo{background:#fff;border:2px solid #cdd9f5;padding:3px;overflow:hidden;}
+  .crest-logo img{width:100%;height:100%;object-fit:contain;display:block;}
+  .org .meta{line-height:1.18;}
+  .org .meta .sup{font-size:12px;letter-spacing:.16em;color:#9fb0e6;font-weight:700;text-transform:uppercase;}
+  .org .meta .name{font-size:19px;color:#fff;font-weight:700;letter-spacing:.01em;}
+  .title{text-align:center;padding:0 12px;}
+  .title h1{color:#fff;font-size:24px;font-weight:800;line-height:1.18;letter-spacing:.01em;text-wrap:balance;}
+  .title .accent{color:#8fb6ff;}
+  .title p{color:#aebbe0;font-size:13.5px;font-weight:500;margin-top:5px;}
+
+  /* ===== KPI BAND ===== */
+  .kpi-band{flex:0 0 auto;display:grid;grid-template-columns:1.35fr 1.55fr 1.7fr;gap:18px;padding:18px 22px 4px;}
+  .kpi-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 20px;
+    box-shadow:0 1px 2px rgba(20,30,60,.04);display:flex;flex-direction:column;justify-content:center;}
+  .kpi-head{display:flex;align-items:center;gap:12px;}
+  .kpi-ic{width:46px;height:46px;border-radius:11px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;}
+  .kpi-ic svg{width:24px;height:24px;}
+  .kpi-big{font-size:46px;font-weight:900;line-height:1;letter-spacing:-.01em;}
+  .kpi-unit{font-size:15px;font-weight:700;color:var(--muted);margin-left:4px;}
+  .kpi-lbl{font-size:14.5px;font-weight:600;color:var(--muted);margin-top:2px;}
+  .kpi-split{display:flex;align-items:center;gap:22px;}
+  .kpi-divider{width:1px;align-self:stretch;background:var(--line);}
+  .kpi-sub{display:flex;gap:26px;margin-top:10px;flex-wrap:wrap;}
+  .kpi-sub .it{display:flex;align-items:baseline;gap:7px;white-space:nowrap;}
+  .kpi-sub .it .dot{width:9px;height:9px;border-radius:50%;align-self:center;}
+  .kpi-sub .it .v{font-size:20px;font-weight:800;white-space:nowrap;}
+  .kpi-sub .it .t{font-size:12.5px;color:var(--muted);font-weight:600;}
+  .plus{font-size:34px;color:var(--muted);font-weight:300;align-self:center;}
+
+  /* ===== MAIN GRID ===== */
+  .main{flex:1 1 auto;display:grid;grid-template-columns:404px 1fr 470px;gap:18px;padding:14px 22px 0;min-height:0;}
+  .col{display:flex;flex-direction:column;gap:16px;min-height:0;}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+    box-shadow:0 1px 2px rgba(20,30,60,.04);display:flex;flex-direction:column;}
+  .ph{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+  .ph .bar{width:5px;height:24px;border-radius:3px;background:var(--blue);}
+  .ph h2{font-size:16px;font-weight:800;letter-spacing:.01em;}
+  .ph .sub{font-size:11.5px;color:var(--muted);font-weight:600;margin-top:1px;}
+
+  /* donut */
+  .donut-wrap{display:flex;align-items:center;gap:18px;}
+  .donut{width:150px;height:150px;border-radius:50%;flex:0 0 auto;position:relative;
+    background:conic-gradient(var(--blue) 0 83.4%, var(--green) 83.4% 100%);}
+  .donut::after{content:"";position:absolute;inset:27px;border-radius:50%;background:#fff;
+    box-shadow:inset 0 0 0 1px var(--line);}
+  .donut .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:2;}
+  .donut .center b{font-size:23px;font-weight:900;line-height:1;}
+  .donut .center span{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:.08em;}
+  .donut-legend{display:flex;flex-direction:column;gap:12px;flex:1;}
+  .lg{display:flex;align-items:center;gap:10px;}
+  .lg .sw{width:13px;height:13px;border-radius:4px;flex:0 0 auto;}
+  .lg .lt{font-size:13px;color:var(--muted);font-weight:600;}
+  .lg .lv{font-size:20px;font-weight:800;margin-left:auto;}
+
+  .ministats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;background:var(--line);
+    border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px;}
+  .ministats .ms{background:#fff;padding:11px 8px;text-align:center;}
+  .ministats .ms b{font-size:22px;font-weight:900;display:block;}
+  .ministats .ms span{font-size:11px;color:var(--muted);font-weight:600;}
+
+  /* bars */
+  .bars{display:flex;flex-direction:column;gap:7px;}
+  .brow{display:grid;grid-template-columns:138px 1fr 42px;align-items:center;gap:10px;}
+  .brow .bl{font-size:12.5px;font-weight:600;color:#3c4663;text-align:right;line-height:1.1;}
+  .btrack{height:15px;background:#f0f3f8;border-radius:5px;overflow:hidden;}
+  .bfill{height:100%;border-radius:5px;}
+  .brow .bv{font-size:14px;font-weight:800;text-align:left;}
+
+  /* works grid (center) */
+  .works{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;}
+  .wcard{border:1px solid var(--line);border-radius:12px;padding:16px 16px 15px;position:relative;overflow:hidden;background:#fff;min-height:128px;display:flex;flex-direction:column;}
+  .wcard .wt{margin-top:auto;}
+  .midstats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:14px;}
+  .msx{display:flex;align-items:center;gap:11px;background:#f7f9fc;border:1px solid var(--line);
+    border-radius:11px;padding:12px 13px;}
+  .msx-ic{width:38px;height:38px;border-radius:10px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;}
+  .msx-ic svg{width:20px;height:20px;}
+  .msx b{font-size:25px;font-weight:900;line-height:1;display:block;}
+  .msx b .u{font-size:13px;font-weight:800;color:var(--muted);}
+  .msx .t{font-size:11px;font-weight:600;color:var(--muted);line-height:1.2;margin-top:3px;display:block;}
+  .bottom .wcard{min-height:0;padding:13px 16px;}
+  .bottom .wcard .wt{margin-top:5px;}
+  .wcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;}
+  .wcard .wic{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;margin-bottom:9px;}
+  .wcard .wic svg{width:20px;height:20px;}
+  .wcard .wv{font-size:25px;font-weight:900;line-height:1;}
+  .wcard .wu{font-size:11.5px;font-weight:700;color:var(--muted);margin-left:3px;}
+  .wcard .wt{font-size:12px;font-weight:600;color:#46506b;margin-top:5px;line-height:1.25;}
+
+  /* citizen big feature */
+  .feature{background:linear-gradient(120deg,#14225a,#22357e);border-radius:14px;padding:18px 20px;color:#fff;
+    display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;}
+  .feature .fbig{text-align:center;}
+  .feature .fbig b{font-size:54px;font-weight:900;line-height:.9;display:block;}
+  .feature .fbig span{font-size:13px;color:#aebbe6;font-weight:700;}
+  .feature .fl{font-size:13.5px;line-height:1.4;color:#dde4f5;font-weight:500;}
+  .feature .fl b{color:#fff;}
+
+  /* right lists */
+  .list{display:flex;flex-direction:column;}
+  .li{display:flex;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line);align-items:flex-start;}
+  .li:last-child{border-bottom:none;}
+  .li .num{width:24px;height:24px;border-radius:7px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;
+    font-size:12px;font-weight:800;color:#fff;}
+  .li .ltx{font-size:13px;line-height:1.32;font-weight:500;color:#384361;flex:1;}
+  .li .ltx b{font-weight:800;color:var(--ink);}
+
+  /* ===== BOTTOM BAND ===== */
+  .bottom{flex:0 0 auto;display:grid;grid-template-columns:1.15fr 0.62fr 1.25fr;gap:18px;padding:16px 22px 20px;}
+  .bigmetric{background:linear-gradient(135deg,var(--violet),#8b62f0);border-radius:14px;color:#fff;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center;}
+  .bigmetric svg{width:34px;height:34px;margin-bottom:6px;}
+  .bigmetric b{font-size:50px;font-weight:900;line-height:.95;}
+  .bigmetric .u{font-size:18px;font-weight:800;opacity:.9;}
+  .bigmetric span{font-size:13px;font-weight:600;opacity:.92;margin-top:6px;max-width:240px;}
+
+  .plan{background:linear-gradient(120deg,#0f7a43,#16a35c);border-radius:14px;padding:16px 20px;color:#fff;}
+  .plan .ph h2{color:#fff;}
+  .plan .ph .sub{color:#bfe8d2;}
+  .plan .ph .bar{background:#fff;}
+  .plan .li{border-bottom-color:rgba(255,255,255,.18);}
+  .plan .li .ltx{color:#e6f6ed;}
+  .plan .li .ltx b{color:#fff;}
+  .plan .li .num{background:rgba(255,255,255,.18);}
+
+  .footnote{font-size:11px;color:var(--muted);font-weight:600;margin-top:6px;}
+  .badge{font-size:11px;font-weight:800;color:#fff;padding:3px 10px;border-radius:20px;background:var(--blue);margin-left:auto;}
+  .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;}
+</style>
+</head>
+<body>
+<template id="__bundler_thumbnail">
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+<rect width="100" height="100" rx="14" fill="#15225a"/>
+<path d="M50 26l16 6.5v12c0 9.8-6.8 17.9-16 21-9.2-3.1-16-11.2-16-21v-12L50 26z" fill="none" stroke="#8fb6ff" stroke-width="3"/>
+<path d="M50 38v16M42 46h16" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+</svg>
+</template>
+<div id="stage">
+  <div id="canvas">
+
+    <!-- ===================== HEADER ===================== -->
+    <header class="header">
+      <div class="org left">
+        <div class="crest crest-logo">
+          <img src="assets/moh-logo-v2.png" alt="Ўзбекистон Республикаси Соғлиқни сақлаш вазирлиги">
+        </div>
+        <div class="meta">
+          <div class="sup"><span style="color:#9eb0e6;opacity:1;">Наманган</span> ВИЛОЯТИ</div>
+          <div class="name">Соғлиқни сақлаш<br>бошқармаси</div>
+        </div>
+      </div>
+
+      <div class="title">
+        <h1>2026 ЙИЛДА ТИББИЁТ СОҲАСИНИ <span class="accent">РАҚАМЛАШТИРИШ</span> ЮЗАСИДАН АМАЛГА ОШИРИЛГАН ИШЛАР</h1>
+        <p>DMED платформаси · рақамли соғлиқни сақлаш тизими — умумий ҳолат (3-чорак)</p>
+      </div>
+
+      <div class="org right">
+        <div class="crest">
+          <svg viewBox="0 0 24 24" fill="none"><rect x="4" y="9" width="16" height="11" rx="1.5" stroke="#bcd0ff" stroke-width="1.4"/><path d="M9 9V6.5a3 3 0 016 0V9" stroke="#bcd0ff" stroke-width="1.4"/><circle cx="12" cy="14" r="1.7" fill="#fff"/></svg>
+        </div>
+        <div class="meta">
+          <div class="sup">Платформа</div>
+          <div class="name">DMED тизими<br>Наманган</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================== KPI BAND ===================== -->
+    <section class="kpi-band">
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <div class="kpi-ic" style="background:#e7eeff;color:var(--blue)">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 20V8l8-4 8 4v12" stroke="currentColor" stroke-width="1.8"/><path d="M9 20v-5h6v5M3 20h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div><span class="kpi-big">242</span><span class="kpi-unit">та</span></div>
+          </div>
+        </div>
+        <div class="kpi-lbl">Соғлиқни сақлаш муассасалари</div>
+        <div class="kpi-sub">
+          <div class="it"><span class="dot" style="background:var(--blue)"></span><span class="v">45</span><span class="t">Марказ ва вилоят</span></div>
+          <div class="it"><span class="dot" style="background:var(--green)"></span><span class="v">197</span><span class="t">Бирламчи тиббиёт</span></div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-split">
+          <div>
+            <div class="kpi-head">
+              <div class="kpi-ic" style="background:#e6f6ee;color:var(--green)">
+                <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 19c0-3 2.5-5 5.5-5s5.5 2 5.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 7v6M14 10h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              </div>
+              <div><span class="kpi-big" style="font-size:40px">34 868</span></div>
+            </div>
+            <div class="kpi-lbl">Тиббиёт ходимлари сони</div>
+          </div>
+          <div class="kpi-divider"></div>
+          <div class="kpi-sub" style="margin:0;flex-direction:column;gap:10px;align-items:stretch">
+            <div class="it"><span class="dot" style="background:var(--blue)"></span><span class="v" style="font-size:20px">29 095</span><span class="t" style="width:80px;letter-spacing:0px;line-height:1.4;text-align:left">Ҳамширалар</span></div>
+            <div class="it"><span class="dot" style="background:var(--green)"></span><span class="v" style="font-size:20px">5 773</span><span class="t" style="width:80px;letter-spacing:0px;line-height:1.4;text-align:left">Шифокорлар</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head" style="justify-content:space-between">
+          <div class="kpi-head" style="gap:12px">
+            <div class="kpi-ic" style="background:#efeaff;color:var(--violet)">
+              <svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="13" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 17v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M7 12l3-3 2.5 2.5L17 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+            <div><div><span class="kpi-big">242</span><span class="kpi-unit">объект</span></div></div>
+          </div>
+          <span class="badge" style="background:var(--green)">100% уланган</span>
+        </div>
+        <div class="kpi-lbl">DMED тизимга уланган тиббиёт объектлар</div>
+        <div class="kpi-sub">
+          <div class="it"><span class="dot" style="background:var(--violet)"></span><span class="v">2,9 млн</span><span class="t">фуқаро рўйхатдан ўтказилди</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== MAIN ===================== -->
+    <main class="main">
+
+      <!-- LEFT COLUMN -->
+      <div class="col">
+        <div class="panel" style="flex:0 0 auto">
+          <div class="ph"><span class="bar"></span><div><h2>Тиббиёт ходимлари таркиби</h2><div class="sub">Шифокорлар ва ҳамширалар улуши</div></div></div>
+          <div class="donut-wrap">
+            <div class="donut"><div class="center"><b>34 868</b><span>ХОДИМ</span></div></div>
+            <div class="donut-legend">
+              <div class="lg"><span class="sw" style="background:var(--blue)"></span><span class="lt">Ҳамширалар</span><span class="lv">29 095</span></div>
+              <div class="lg"><span class="sw" style="background:var(--green)"></span><span class="lt">Шифокорлар</span><span class="lv">5 773</span></div>
+            </div>
+          </div>
+          <div class="ministats">
+            <div class="ms"><b>242</b><span>муассаса</span></div>
+            <div class="ms"><b>45</b><span>марказ/вилоят</span></div>
+            <div class="ms"><b>197</b><span>бирламчи</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1 1 auto">
+          <div class="ph"><span class="bar" style="background:var(--amber)"></span><div><h2>Кўрсаткичлар ўсиши</h2><div class="sub">1-чоракдан 3-чоракгача · 2026 йил</div></div></div>
+          <div class="bars">
+            <div class="brow"><span class="bl">Тиббиёт ходимлари</span><div class="btrack"><div class="bfill" style="width:100%;background:linear-gradient(90deg,#9bb6f5,var(--blue))"></div></div><span class="bv">34 868</span></div>
+            <div class="brow"><span class="bl" style="color:#a6b0c6">1-чорак</span><div class="btrack"><div class="bfill" style="width:69.6%;background:#c5d2ee"></div></div><span class="bv" style="color:#a6b0c6">24 259</span></div>
+            <div class="brow"><span class="bl">Ҳамширалар</span><div class="btrack"><div class="bfill" style="width:83.4%;background:linear-gradient(90deg,#9bb6f5,var(--blue))"></div></div><span class="bv">29 095</span></div>
+            <div class="brow"><span class="bl" style="color:#a6b0c6">1-чорак</span><div class="btrack"><div class="bfill" style="width:60.9%;background:#c5d2ee"></div></div><span class="bv" style="color:#a6b0c6">21 251</span></div>
+            <div class="brow"><span class="bl">Шифокорлар</span><div class="btrack"><div class="bfill" style="width:16.6%;background:linear-gradient(90deg,#7fdcab,var(--green))"></div></div><span class="bv">5 773</span></div>
+            <div class="brow"><span class="bl" style="color:#a6b0c6">1-чорак</span><div class="btrack"><div class="bfill" style="width:8.6%;background:#bfe6d2"></div></div><span class="bv" style="color:#a6b0c6">3 008</span></div>
+          </div>
+          <div class="footnote">Манба: DMED платформаси, Наманган вилояти ССБ — 2026 йил ҳисоботи</div>
+        </div>
+      </div>
+
+      <!-- CENTER COLUMN -->
+      <div class="col">
+        <div class="panel" style="flex:1 1 auto">
+          <div class="ph">
+            <span class="bar"></span>
+            <div><h2>Амалга оширилган рақамлаштириш ишлари</h2><div class="sub">Инфратузилма ва ускуналар бўйича натижалар</div></div>
+            <span class="badge">2026 йил</span>
+          </div>
+          <div class="works">
+            <div class="wcard" style="--c:var(--blue)">
+              <div class="wic" style="background:#e7eeff;color:var(--blue)"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 7h8M8 11h8M8 15h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><span class="wv" style="font-size: 20px">242</span><span class="wu">та</span></div>
+              <div class="wt">Электрон навбат ускунаси ўрнатилди</div>
+            </div>
+            <div class="wcard" style="--c:var(--violet)">
+              <div class="wic" style="background:#efeaff;color:var(--violet)"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="12" rx="1.6" stroke="currentColor" stroke-width="1.8"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><span class="wv" style="font-size: 20px">37</span><span class="wu">та</span></div>
+              <div class="wt">Компьютер сотиб олинди</div>
+            </div>
+            <div class="wcard" style="--c: var(--amber)">
+              <div class="wic" style="background:#fdf0d8;color:var(--amber)"><svg viewBox="0 0 24 24" fill="none"><path d="M3 7h4l1.5-2h7L17 7h4v12H3V7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" stroke="currentColor" stroke-width="1.8"/></svg></div>
+              <div><span class="wv">5 485</span><span class="wu">та</span></div>
+              <div class="wt">Камералар ўрнатилди</div>
+            </div>
+            <div class="wcard" style="--c:var(--green)">
+              <div class="wic" style="background:#e6f6ee;color:var(--green)"><svg viewBox="0 0 24 24" fill="none"><path d="M3 21V5a2 2 0 012-2h10l4 4v14" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 21v-6h8v6" stroke="currentColor" stroke-width="1.8"/></svg></div>
+              <div><span class="wv">2 128</span><span class="wu">та</span></div>
+              <div class="wt">Рўйхатхоналар қайта таъмирланди</div>
+            </div>
+            <div class="wcard" style="--c:var(--red)">
+              <div class="wic" style="background:#fde8ea;color:var(--red)"><svg viewBox="0 0 24 24" fill="none"><path d="M7 4h7l4 4v12H7z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 12h4M12 10v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><span class="wv">80</span><span class="wu">та</span></div>
+              <div class="wt">Электрон рецепт тизими ишга туширилди</div>
+            </div>
+            <div class="wcard" style="--c:var(--blue)">
+              <div class="wic" style="background:#e7eeff;color:var(--blue)"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M3 12h18M12 3c2.5 2.5 2.5 15 0 18M12 3C9.5 5.5 9.5 18.5 12 21" stroke="currentColor" stroke-width="1.5"/></svg></div>
+              <div><span class="wv">15 383</span><span class="wu">метр</span></div>
+              <div class="wt">Локал тармоқ тортилди</div>
+            </div>
+          </div>
+
+          <div class="midstats">
+            <div class="msx">
+              <div class="msx-ic" style="background:#e6f6ee;color:var(--green)"><svg viewBox="0 0 24 24" fill="none"><path d="M20 7L9 18l-5-5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div><b>100<span class="u">%</span></b><span class="t">DMED тизимга уланиш қамрови</span></div>
+            </div>
+            <div class="msx">
+              <div class="msx-ic" style="background:#e7eeff;color:var(--blue)"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.4" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><b>2,9<span class="u"> млн</span></b><span class="t">фуқаро рўйхатдан ўтди</span></div>
+            </div>
+            <div class="msx">
+              <div class="msx-ic" style="background:#efeaff;color:var(--violet)"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M7 9h6M7 13h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div><b>39<span class="u"> та</span></b><span class="t">дорихонада электрон рецепт</span></div>
+            </div>
+            <div class="msx">
+              <div class="msx-ic" style="background:#fde8ea;color:var(--red)"><svg viewBox="0 0 24 24" fill="none"><path d="M3 18v-2a4 4 0 014-4h2M21 18v-2a4 4 0 00-4-4h-2M12 3v8M9 6l3-3 3 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div><b>242<span class="u"> та</span></b><span class="t">ишонч телефони ишга тушди</span></div>
+            </div>
+          </div>
+
+          <div class="feature" style="margin-top:auto">
+            <div class="fbig"><b>242</b><span>тиббиёт ходими ўқитилди</span></div>
+            <div class="fl">DMED платформаси орқали <b>шифокорга онлайн қабулга ёзилиш</b> имкони яратилди. Бепул дори воситалари ва бўш койкаларни <b>электрон тизимда кўриш</b> имконияти яратилмоқда.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN -->
+      <div class="col">
+        <div class="panel" style="flex:0 0 auto">
+          <div class="ph"><span class="bar" style="background:var(--green)"></span><div><h2>Фуқароларга яратилган имконият</h2><div class="sub">Рақамли хизматлар</div></div></div>
+          <div class="list">
+            <div class="li"><span class="num" style="background:var(--green)">1</span><span class="ltx"><b>Онлайн қабул:</b> DMED платформаси орқали шифокорга онлайн навбатга ёзилиш имкони яратилди.</span></div>
+            <div class="li"><span class="num" style="background:var(--green)">2</span><span class="ltx"><b>Шаффофлик:</b> бепул дори воситалари ва бўш койкаларни электрон тизимда кўриш имконияти.</span></div>
+            <div class="li"><span class="num" style="background:var(--green)">3</span><span class="ltx"><b>2,9 млн фуқаро</b> DMED тизимида рўйхатдан ўтказилди.</span></div>
+          </div>
+        </div>
+
+        <div class="panel" style="flex:1 1 auto">
+          <div class="ph"><span class="bar" style="background:var(--violet)"></span><div><h2>Коррупцияни олдини олиш</h2><div class="sub">Назорат ва шаффофлик чоралари</div></div></div>
+          <div class="list">
+            <div class="li"><span class="num" style="background:var(--violet)">1</span><span class="ltx"><b>39 та дорихонада</b> электрон рецепт тизими ишга туширилди.</span></div>
+            <div class="li"><span class="num" style="background:var(--violet)">2</span><span class="ltx">Соғлиқни сақлаш бошқармасида <b>комплаенс-назорат бўлими</b> ташкил этилди.</span></div>
+            <div class="li"><span class="num" style="background:var(--violet)">3</span><span class="ltx">Коррупцияга қарши курашиш бўйича <b>45 нафар</b> тиббиёт ходими ўқитилди.</span></div>
+            <div class="li"><span class="num" style="background:var(--violet)">4</span><span class="ltx"><b>242 та</b> тиббиёт муассасасида ишонч телефонлари ишга туширилди.</span></div>
+            <div class="li"><span class="num" style="background:var(--violet)">5</span><span class="ltx">Электрон рецепт шифокор ва дорихоналар ўртасидаги <b>коррупциявий келишувлар</b> олдини олди.</span></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ===================== BOTTOM ===================== -->
+    <section class="bottom">
+      <div class="panel">
+        <div class="ph"><span class="bar" style="background:var(--blue)"></span><div><h2>Тизим қамрови</h2><div class="sub">DMED платформаси кўрсаткичлари</div></div></div>
+        <div class="works" style="grid-template-columns:1fr 1fr">
+          <div class="wcard" style="--c:var(--blue)"><div><span class="wv">80</span><span class="wu">та</span></div><div class="wt">Электрон рецепт тизими ишга туширилди</div></div>
+          <div class="wcard" style="--c:var(--green)"><div><span class="wv">242</span><span class="wu">та</span></div><div class="wt">Ишонч телефонлари ишга тушурилди</div></div>
+          <div class="wcard" style="--c:var(--violet)"><div><span class="wv">39</span><span class="wu">та</span></div><div class="wt">Дорихонада электрон рецепт</div></div>
+          <div class="wcard" style="--c:var(--amber)"><div><span class="wv">45</span><span class="wu">нафар</span></div><div class="wt">Ходим коррупцияга қарши ўқитилди</div></div>
+        </div>
+      </div>
+
+      <div class="bigmetric">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="9" cy="8" r="3.2" stroke="#fff" stroke-width="1.8"/><path d="M3 19c0-3.3 2.7-6 6-6s6 2.7 6 6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="17.5" cy="7" r="2.4" stroke="#fff" stroke-width="1.6"/><path d="M15 13.5c2.6 0 4.5 1.8 5 4" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <b>2,9<span class="u"> млн</span></b>
+        <span>фуқаро DMED тизимида рўйхатдан ўтказилди</span>
+      </div>
+
+      <div class="plan">
+        <div class="ph"><span class="bar"></span><div><h2>3-чоракда амалга ошириладиган ишлар</h2><div class="sub">2026 йил режаси</div></div></div>
+        <div class="list">
+          <div class="li"><span class="num">1</span><span class="ltx"><b>362 минг фуқаро</b> DMED тизимида рўйхатдан ўтказилади.</span></div>
+          <div class="li"><span class="num">2</span><span class="ltx"><b>850 минг</b> турдаги лаборатория текширув натижаларини юритувчи <b>LIST</b> тизими ишга туширилади.</span></div>
+          <div class="li"><span class="num">3</span><span class="ltx">Хусусий тиббиёт ташкилотлари <b>DMED тизимига</b> уланади.</span></div>
+          <div class="li"><span class="num">4</span><span class="ltx"><b>25 та</b> муассасада электрон рентген маълумотларини юритувчи <b>PACS</b> тизими ишга туширилади.</span></div>
+          <div class="li"><span class="num">5</span><span class="ltx"><b>35 та</b> электрон рецепт тизими натижасида коррупциявий келишувлар олди олинади ва электрон журнал ташкил қилинади.</span></div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  function fit(){
+    const c=document.getElementById('canvas');
+    c.style.transform='none';
+    const h=c.offsetHeight;
+    const s=Math.min(window.innerWidth/1920, window.innerHeight/h);
+    c.style.transform='scale('+s+')';
+  }
+  window.addEventListener('resize',fit);
+  window.addEventListener('load',fit);
+  if(document.fonts&&document.fonts.ready){document.fonts.ready.then(fit);}
+  fit();
+</script>
+</body>
+</html>
